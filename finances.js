@@ -5,8 +5,8 @@
 // Definitions used throughout (Mike is the middleman — the commission
 // on each booking is his income, not the host's):
 //   Net Income       = commission earned this month
-//   Current Balance  = money actually in the account: everything guests have
-//                      paid, minus what's already been paid out to hosts
+//   Current Balance  = for the viewed month: what guests paid minus what was
+//                      paid out to hosts that month ("All months" = all-time)
 //   Received         = commission + host payouts in the month being viewed
 //                      ("All months" in the month picker gives the all-time figures)
 //   Upcoming         = commission on bookings the guest hasn't fully paid
@@ -270,12 +270,14 @@ function renderIncomeCard() {
   const prevIncome = monthCommission(PREVIOUS_MONTH);
   const deltaPct = pctDelta(netIncome, prevIncome);
 
-  // Current balance = the money actually in the account, as of the viewed
-  // month: everything guests have paid in, minus every payout already made
-  // to hosts. Paying a host lowers it; commission alone is Net income.
+  // Current balance = the money in the account FOR THE VIEWED MONTH only
+  // (Malik, 2026-12-05): what guests paid in that month minus what was paid
+  // out to hosts that month. "All months" adds every month together.
   const cashIn = (m) => sumField(monthRows(m), 'amountPaid') - monthHostPaid(m);
-  const balance = monthsUpToCurrent().reduce((s, m) => s + cashIn(m), 0);
-  const balanceBefore = CURRENT_MONTH === ALL ? null : balance - cashIn(CURRENT_MONTH);
+  const balance = CURRENT_MONTH === ALL
+    ? monthsUpToCurrent().reduce((s, m) => s + cashIn(m), 0)
+    : cashIn(CURRENT_MONTH);
+  const balanceBefore = CURRENT_MONTH === ALL || !PREVIOUS_MONTH ? null : cashIn(PREVIOUS_MONTH);
   el('currentBalanceValue').textContent = formatTZS(balance);
   setDelta(el('currentBalanceDelta'), balanceBefore == null ? null : pctDelta(balance, balanceBefore));
 
