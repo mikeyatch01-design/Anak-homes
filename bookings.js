@@ -44,10 +44,16 @@
     return rows.slice().sort(sorter);
   }
 
+  // "Show: Active bookings only" in the sort menu = the Active filter (sorted by check-in).
   if (sortSelect) {
     sortSelect.addEventListener('change', () => {
-      sortKey = sortSelect.value;
-      renderBookings();
+      if (sortSelect.value === 'active-only') {
+        sortKey = 'checkin-asc';
+        setStatusFilter('ACTIVE');
+      } else {
+        sortKey = sortSelect.value;
+        renderBookings();
+      }
     });
   }
 
@@ -72,17 +78,26 @@
     Object.keys(liveBookings).forEach(m => { liveBookings[m] = liveBookings[m].filter(x => String(x._dbId) !== String(dbId)); });
   }
 
+  function setStatusFilter(filter) {
+    statusFilter = filter;
+    if (statusFilters) statusFilters.querySelectorAll('.filter-pill').forEach(p => {
+      const on = p.dataset.filter === filter;
+      p.classList.toggle('active', on);
+      p.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    // keep the sort menu in step: it says "Active bookings only" exactly when that filter is on
+    if (sortSelect) {
+      if (filter === 'ACTIVE') sortSelect.value = 'active-only';
+      else if (sortSelect.value === 'active-only') sortSelect.value = sortKey;
+    }
+    renderBookings();
+  }
+
   if (statusFilters) {
     statusFilters.addEventListener('click', (e) => {
       const pill = e.target.closest('.filter-pill');
       if (!pill) return;
-      statusFilter = pill.dataset.filter;
-      statusFilters.querySelectorAll('.filter-pill').forEach(p => {
-        const on = p === pill;
-        p.classList.toggle('active', on);
-        p.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-      renderBookings();
+      setStatusFilter(pill.dataset.filter);
     });
   }
 
